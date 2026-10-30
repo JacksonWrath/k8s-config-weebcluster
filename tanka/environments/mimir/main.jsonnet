@@ -1,6 +1,5 @@
 local weebcluster = import 'weebcluster.libsonnet';
 local private = import 'libsonnet-secrets/rewt.libsonnet';
-local helm = import 'k3s-helm.libsonnet';
 local k = import 'k.libsonnet';
 
 local mimir = import 'mimir/mimir.libsonnet';
@@ -47,30 +46,6 @@ local mimirEnv = {
       },
     },
 
-    // Unfortunately, Grafana's jsonnet examples yet again aren't functional OOTB.
-    // The etcd-operator it's using stopped working on k8s 1.22+, a year before Mimir was even launched, and 
-    // was deprecated 2 years before that.
-    //
-    // Instead, set up an etcd cluster using the Bitnami helm chart. There's really not much of a suitable alternative
-    // right now, apart from completely developing it myself. Not worth.
-    local chartConfig = {
-      chartId: 'etcd',
-      targetNamespace: namespace,
-      values: {
-        global: {
-          storageClass: weebcluster.nvme_storage_class,
-        },
-        auth: {
-          rbac: {
-            create: false,
-          },
-        },
-        replicaCount: 3,
-        autoCompactionRetention: '1h',
-      },
-    },
-    etcd: helm.newHelmChart(chartConfig),
-
     // Additional args on components. It honestly kinda sucks that they don't expose these config options.
     // This is likely to break when additional components are added.
 
@@ -81,9 +56,8 @@ local mimirEnv = {
     local insecure_s3 = { 'common.storage.s3.insecure': true },
     // HA config to add to distributor
     local ha_config = {
-      'distributor.ha-tracker.store': 'etcd',
-      // The etcd endpoint is hard-coded, expecting the naming from the deprecated operator. Override that.
-      'distributor.ha-tracker.etcd.endpoints': 'etcd.%(namespace)s.svc.cluster.local:2379' % namespace,
+      // Use the existing memberlist cluster for HA tracking as well as the rings.
+      'distributor.ha-tracker.store': 'memberlist',
       // Some of Mimir's and Loki's dashboards use "cluster" to define the compute cluster, not Prometheus, so I've
       // changed the external label that Prometheus uses to identify itself.
       'distributor.ha-tracker.cluster': 'prom_cluster',
@@ -113,7 +87,9 @@ local mimirEnv = {
       statefulSet+: kausal.apps.v1.statefulSet.mixin.spec.withReplicas(1),
     },
 
-    memcached_chunks+: smallMemcached,
+    memcached_chunks+: smallMemcached + {
+      memory_limit_mb:: 1024,
+    },
     memcached_frontend+: smallMemcached,
     memcached_index_queries+: smallMemcached,
     memcached_metadata+: smallMemcached,

@@ -108,6 +108,8 @@ local qbittorrentEnvironment = {
       container.withVolumeMountsMixin([volumeMount.new('qbittorrent-nfs', '/data/qbittorrent')]),
     deployment+: 
       k.apps.v1.deployment.spec.selector.withMatchLabels({app: 'qbittorrent'}) +
+      // Resolve public hostnames before cluster search domains to avoid Gluetun DNS timeouts.
+      podTemplateSpec.dnsConfig.withOptions([{name: 'ndots', value: '1'}]) +
       podTemplateSpec.withInitContainersMixin([gluetunContainer]) +
       podTemplateSpec.withContainersMixin([portUpdaterContainer]) +
       podTemplateSpec.withVolumesMixin(additionalVolumes),

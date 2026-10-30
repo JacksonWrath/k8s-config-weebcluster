@@ -28,7 +28,11 @@ local sonarrEnvironment = {
           'backup.restic.io/enabled': 'true',
         }),
     },
-    local envMap = {PUID: '1000', PGID: '1000'},
+    local envMap = {
+      PUID: '1000',
+      PGID: '1000',
+      SONARR__SERVER__TRUSTEDNETWORKS: weebcluster.clusterCidrs.podCidr,
+    },
     container+::
       container.withEnvMap(envMap) +
       container.withVolumeMountsMixin([sonarrEnvironment.mediaVol.volumeMount]),

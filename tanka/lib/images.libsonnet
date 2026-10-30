@@ -55,7 +55,7 @@
     },
     plex: {
       followTag: 'latest',
-      image: 'plexinc/pms-docker:1.43.4.10903-e5521bd8c',
+      image: 'plexinc/pms-docker:1.43.5.11079-b3b13e506',
     },
     port_updater: {
       followTag: 'latest',
@@ -67,15 +67,15 @@
     },
     prowlarr: {
       followTag: 'release',
-      image: 'ghcr.io/hotio/prowlarr:release-2.1.5.5216',
+      image: 'ghcr.io/hotio/prowlarr:release-2.7.0.5723',
     },
     qbittorrent: {
       followTag: 'release',
-      image: 'ghcr.io/hotio/qbittorrent:release-5.2.1',
+      image: 'ghcr.io/hotio/qbittorrent:release-5.3.0',
     },
     radarr: {
       followTag: 'release',
-      image: 'ghcr.io/hotio/radarr:release-5.28.0.10274',
+      image: 'ghcr.io/hotio/radarr:release-6.4.4.10685',
     },
     redis: {
       followTag: '6-alpine',
@@ -83,7 +83,7 @@
     },
     sonarr: {
       followTag: 'release',
-      image: 'ghcr.io/hotio/sonarr:release-4.0.16.2944',
+      image: 'ghcr.io/hotio/sonarr:release-4.0.20.3014',
     },
     tautulli: {
       followTag: 'latest',

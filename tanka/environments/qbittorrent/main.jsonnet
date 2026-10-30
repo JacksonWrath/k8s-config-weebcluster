@@ -98,7 +98,11 @@ local qbittorrentEnvironment = {
           'backup.restic.io/enabled': 'true',
         }),
     },
-    local envMap = {PUID: '1000', PGID: '1000'},
+    local envMap = {
+      PUID: '1000',
+      PGID: '1000',
+      LIBTORRENT: 'v1',
+    },
     container+::
       container.withEnvMap(envMap) +
       container.withVolumeMountsMixin([volumeMount.new('qbittorrent-nfs', '/data/qbittorrent')]),

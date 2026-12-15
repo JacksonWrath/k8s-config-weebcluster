@@ -13,6 +13,7 @@ local volumeMount = k.core.v1.volumeMount;
 
 local envName = 'qbittorrent';
 local namespace = 'qbittorrent';
+local wireguardConfig = private.wireguard.gluetun_secret_stringData;
 
 local appConfig = {
   appName: 'qbittorrent',
@@ -29,7 +30,7 @@ local qbittorrentEnvironment = {
   // Gluetun wireguard secret
   wireguardSecret: k.core.v1.secret.new(
     name='wireguard-config',
-    data=utils.stringDataEncode({'wg0.conf': private.wireguard.gluetun_secret_stringData}),
+    data=utils.stringDataEncode({ 'wg0.conf': wireguardConfig }),
   ),
 
   // Gluetun auth config secret
@@ -106,8 +107,12 @@ local qbittorrentEnvironment = {
     container+::
       container.withEnvMap(envMap) +
       container.withVolumeMountsMixin([volumeMount.new('qbittorrent-nfs', '/data/qbittorrent')]),
-    deployment+: 
+    deployment+:
       k.apps.v1.deployment.spec.selector.withMatchLabels({app: 'qbittorrent'}) +
+      // Gluetun reads its WireGuard profile at startup, so roll the pod when it changes.
+      k.apps.v1.deployment.spec.template.metadata.withAnnotationsMixin({
+        'checksum/wireguard-config': std.sha256(wireguardConfig),
+      }) +
       // Resolve public hostnames before cluster search domains to avoid Gluetun DNS timeouts.
       podTemplateSpec.dnsConfig.withOptions([{name: 'ndots', value: '1'}]) +
       podTemplateSpec.withInitContainersMixin([gluetunContainer]) +

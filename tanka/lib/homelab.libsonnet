@@ -40,7 +40,7 @@
   },
   defaultDomain: 'waifus.dev',
   additionalDomains: [
-    // Additional domains here will be added to most ingresses
+    // Application routes use these domains unless they override primaryDomains.
   ],
   allDomains:
     [self.defaultDomain]

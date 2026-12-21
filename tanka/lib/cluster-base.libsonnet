@@ -7,11 +7,14 @@ local imageLib = import 'images.libsonnet';
   makeCluster(clusterSpec):: clusterSpec {
     local cluster = self,
     images: imageLib.images,
-    
+    gateway: { name: 'primary', namespace: 'envoy-gateway', className: 'envoy' },
+    privateClientCidrs: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
+
     defaultAppConfig: utils.appConfig + {
       configVolStorageClass: cluster.defaultStorageClass,
       primaryDomains: homelab.allDomains,
-      ingressClass: cluster.nginxIngressClass,
+      gateway: cluster.gateway,
+      privateClientCidrs: cluster.privateClientCidrs,
       tlsEnabled: if std.objectHas(cluster, 'tlsEnabled') then cluster.tlsEnabled else utils.appConfig.tlsEnabled,
     },
 
@@ -20,6 +23,9 @@ local imageLib = import 'images.libsonnet';
 
     newStandardApp(appConfig)::
       utils.newStandardApp(cluster.defaultAppConfig + appConfig),
+
+    newGatewayRoutes(service, appConfig, servicePortName='http')::
+      utils.newGatewayRoutes(cluster.defaultAppConfig + appConfig, servicePortName) + { service:: service },
 
     newNfsVolume(appName, shareName, subPath=''):: {
       local subPathName = '-' + shareName + std.strReplace(subPath, '/', '-'),

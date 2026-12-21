@@ -1,6 +1,5 @@
 local k = import 'k.libsonnet';
 local weebcluster = import 'weebcluster.libsonnet';
-local utils = import 'utils.libsonnet';
 local homelab = import 'homelab.libsonnet';
 local private = import 'libsonnet-secrets/rewt.libsonnet';
 local grafana = import 'grafana/grafana.libsonnet';
@@ -12,7 +11,7 @@ local pgCluster = cnpg.postgresql.v1.cluster;
 local envName = 'grafana';
 local namespace = 'grafana';
 
-local appConfig = weebcluster.defaultAppConfig + {
+local appConfig = {
   appName: 'grafana',
   subdomain: 'grafana',
 };
@@ -85,7 +84,7 @@ local grafanaEnv = {
         }
       },
 
-  ingress: utils.newStandardHttpIngress(self.grafanaApp.grafana_service, appConfig),
+  routes: weebcluster.newGatewayRoutes(self.grafanaApp.grafana_service, appConfig),
 };
 
 weebcluster.newTankaEnv(envName, namespace, grafanaEnv)

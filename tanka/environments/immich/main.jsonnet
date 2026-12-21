@@ -13,14 +13,16 @@ local pgCluster = cnpg.postgresql.v1.cluster;
 
 local envName = 'immich';
 local namespace = 'immich';
+// Preserve the paused weebcluster workloads during the routing cutover.
+local paused = weebcluster.name == 'weebcluster';
 
-local appConfig = weebcluster.defaultAppConfig + {
+local appConfig = {
   appName: 'immich',
   image: weebcluster.images.immich.image,
   httpPortNumber: 2283,
   mlPort: 3003,
   redisPort: 6379,
-  replicas: 3,
+  replicas: if paused then 0 else 3,
   subdomain: 'photos',
   mlCacheSize: '100Gi', // depends on how much you play with different models I think
   envMap: {
@@ -64,7 +66,8 @@ local immichEnv = {
     local redisContainer = container.new('redis-container', weebcluster.images.redis.image) +
       container.withPorts(redisContainerPort),
     local redisSelectors = labels + { 'immich-component': 'redis'},
-    deployment: utils.newSinglePodDeployment('redis', [redisContainer], redisSelectors),
+    deployment: utils.newSinglePodDeployment('redis', [redisContainer], redisSelectors) +
+      deployment.spec.withReplicas(if paused then 0 else 1),
     service: utils.newServiceFromContainerPorts('redis', redisSelectors, [redisContainerPort])
   },
 
@@ -107,7 +110,7 @@ local immichEnv = {
       container.withEnvMap(appConfig.envMap + {IMMICH_PORT: "" + appConfig.mlPort}) +
       container.withPorts(mlContainerPort),
 
-    deployment: deployment.new('immich-machine-learning', 3, [mlContainer], mlLabels) +
+    deployment: deployment.new('immich-machine-learning', appConfig.replicas, [mlContainer], mlLabels) +
       deployment.metadata.withLabels(mlLabels) +
       deployment.spec.strategy.withType('Recreate') +
       podTemplateSpec.withTopologySpreadConstraints(topologySpreadConstraints) +
@@ -146,8 +149,7 @@ local immichEnv = {
 
     service: utils.newHttpService(appConfig.appName, self.deployment.spec.template.metadata.labels),
 
-    ingress: utils.newStandardHttpIngress(self.service, appConfig) +
-      k.networking.v1.ingress.metadata.withAnnotationsMixin(utils.nginxIngressLargerBody),
+    routes: weebcluster.newGatewayRoutes(self.service, appConfig),
   },
 };
 

@@ -1,17 +1,5 @@
 ingress:
-  enabled: true
-  className: nginx
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt
-  hosts:
-    - host: HOSTNAME_REPLACE_KEY
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - hosts:
-      - HOSTNAME_REPLACE_KEY
-      secretName: gitea-tls
+  enabled: false
 
 postgresql:
   enabled: true

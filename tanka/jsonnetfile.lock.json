@@ -3,6 +3,22 @@
   "dependencies": [
     {
       "source": {
+        "local": {
+          "directory": "../../envoy-gateway-libsonnet"
+        }
+      },
+      "version": ""
+    },
+    {
+      "source": {
+        "local": {
+          "directory": "../../gateway-api-libsonnet"
+        }
+      },
+      "version": ""
+    },
+    {
+      "source": {
         "git": {
           "remote": "ssh://git@github.com/JacksonWrath/k8s-secrets-weebcluster.git",
           "subdir": "libsonnet-secrets"
@@ -51,6 +67,17 @@
       "version": "c5d7ad58d2b94b3bc4c4943bd7e37660e4fa4a97",
       "sum": "YHnI+Qse+pBAdLanlJXnTBpP5Z6FLMWrwel3YndJu5I=",
       "name": "cnpg-operator"
+    },
+    {
+      "source": {
+        "git": {
+          "remote": "https://github.com/envoyproxy/gateway.git",
+          "subdir": "charts/gateway-helm/charts/crds/crds/generated"
+        }
+      },
+      "version": "4f5cfe1f09add46a21f5baf9f9cf35c669cf3197",
+      "sum": "zgqLFK7/QAb4XiDMtjwuo34dsgX9kTW2OpXfUtB8d2g=",
+      "name": "envoy-gateway-crds"
     },
     {
       "source": {
@@ -263,6 +290,17 @@
       "version": "e74ac47c28bc29c2d7e7bc15286bc2dc99c2d7f6",
       "sum": "pjNJAI6ch15p0EwHy50FKncuXVcghJwrIKD578Ho8NU=",
       "name": "prometheus"
+    },
+    {
+      "source": {
+        "git": {
+          "remote": "https://github.com/kubernetes-sigs/gateway-api.git",
+          "subdir": "config/crd/standard"
+        }
+      },
+      "version": "8bb74df00e56ec8f944d48c25e6c1c9c2f6848e3",
+      "sum": "ZlhCzrihQfeMevU9N012LjEsmxK5Hf8fKgQlY9ndeAw=",
+      "name": "gateway-api-crds"
     },
     {
       "source": {

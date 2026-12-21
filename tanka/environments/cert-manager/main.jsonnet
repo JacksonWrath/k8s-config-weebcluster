@@ -13,6 +13,11 @@ local certManagerEnv = {
       crds: {
         enabled: true,
       },
+      config: {
+        enableGatewayAPI: true,
+        enableGatewayAPIListenerSet: true,
+        featureGates: { ListenerSets: true },
+      },
     },
   },
 

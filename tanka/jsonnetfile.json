@@ -186,6 +186,42 @@
         }
       },
       "version": "design-simplification"
+    },
+    {
+      "source": {
+        "local": {
+          "directory": "../../envoy-gateway-libsonnet"
+        }
+      },
+      "version": ""
+    },
+    {
+      "source": {
+        "local": {
+          "directory": "../../gateway-api-libsonnet"
+        }
+      },
+      "version": ""
+    },
+    {
+      "source": {
+        "git": {
+          "remote": "https://github.com/envoyproxy/gateway.git",
+          "subdir": "charts/gateway-helm/charts/crds/crds/generated"
+        }
+      },
+      "version": "v1.9.5",
+      "name": "envoy-gateway-crds"
+    },
+    {
+      "source": {
+        "git": {
+          "remote": "https://github.com/kubernetes-sigs/gateway-api.git",
+          "subdir": "config/crd/standard"
+        }
+      },
+      "version": "v1.6.1",
+      "name": "gateway-api-crds"
     }
   ],
   "legacyImports": true

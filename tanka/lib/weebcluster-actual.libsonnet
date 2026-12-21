@@ -10,7 +10,7 @@ clusterBase.makeCluster({
     aomine: '10.1.69.101',
     kagami: '10.1.69.102',
     kuroko: '10.1.69.103',
-    ingress: '10.2.69.1',
+    gateway: '10.2.69.1',
     bind9: '10.2.69.10',
     pihole: '10.2.69.11',
   },
@@ -20,7 +20,6 @@ clusterBase.makeCluster({
   fs_ephemeral_storage_class: 'fs-ephemeral',
   defaultStorageClass: self.nvme_storage_class,
   snapshotClass: 'csi-rbdplugin-snapclass',
-  nginxIngressClass: 'nginx',
   clusterCidrs: {
     podCidr: '10.69.20.0/22',
     serviceCidr: '10.69.24.0/22',

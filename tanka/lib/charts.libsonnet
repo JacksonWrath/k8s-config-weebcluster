@@ -2,7 +2,7 @@
   'cert-manager': {
     name: 'cert-manager',
     repo: 'https://charts.jetstack.io',
-    version: 'v1.19.1',
+    version: 'v1.20.5',
   },
   metallb: {
     name: 'metallb',
@@ -24,10 +24,15 @@
     repo: 'https://dl.gitea.com/charts',
     version: '9.5.1',
   },
-  'ingress-nginx': {
-    name: 'ingress-nginx',
-    repo: 'https://kubernetes.github.io/ingress-nginx',
-    version: '4.14.0',
+  'envoy-gateway': {
+    name: 'gateway-helm',
+    oci: 'oci://docker.io/envoyproxy/gateway-helm',
+    version: 'v1.9.5',
+  },
+  reloader: {
+    name: 'reloader',
+    repo: 'https://stakater.github.io/stakater-charts',
+    version: '2.2.21',
   },
   'rook-ceph': {
     name: 'rook-ceph',

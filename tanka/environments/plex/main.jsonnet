@@ -1,7 +1,7 @@
-local kube = import 'k.libsonnet';
-local weebcluster = import 'weebcluster.libsonnet';
 local homelab = import 'homelab.libsonnet';
+local kube = import 'k.libsonnet';
 local utils = import 'utils.libsonnet';
+local weebcluster = import 'weebcluster.libsonnet';
 
 // API object aliases
 local container = kube.core.v1.container;
@@ -14,6 +14,7 @@ local namespace = 'plex';
 
 local appConfig = {
   appName: 'plex',
+  exposure: 'public',
   image: weebcluster.images.plex.image,
   subdomain: 'satsuki',
   configVolSize: '100Gi',
@@ -28,7 +29,7 @@ local plexEnvironment = {
 
   // Promtail config ConfigMap
   local promtailConfig = std.manifestYamlDoc(import 'promtail-config.jsonnet', quote_keys=false),
-  promtailConfigMap: kube.core.v1.configMap.new('promtail-plex', {'promtail.yaml': promtailConfig}),
+  promtailConfigMap: kube.core.v1.configMap.new('promtail-plex', { 'promtail.yaml': promtailConfig }),
 
   // Additional volumes on deployment
   local additionalVolumes = [
@@ -39,25 +40,24 @@ local plexEnvironment = {
 
   // Promtail container
   local promtailContainer = container.new('promtail', weebcluster.images.promtail.image) +
-    container.withArgs(['-config.file=/etc/promtail/promtail.yaml']) +
-    container.withVolumeMounts([
-      volumeMount.new('promtail-config', '/etc/promtail'),
-      volumeMount.new('config', '/config/plex-volume', true),
-    ]),
+                            container.withArgs(['-config.file=/etc/promtail/promtail.yaml']) +
+                            container.withVolumeMounts([
+                              volumeMount.new('promtail-config', '/etc/promtail'),
+                              volumeMount.new('config', '/config/plex-volume', true),
+                            ]),
 
   plexApp: weebcluster.newStandardApp(appConfig) {
     configVolume+: {
       configPVC+: pvc.metadata.withLabelsMixin({
-          'backup.restic.io/enabled': 'true',
-        }),
+        'backup.restic.io/enabled': 'true',
+      }),
     },
     container+:: container.withVolumeMountsMixin([
       volumeMount.new('plex-transcode', '/transcode'),
       volumeMount.new('plex-media', '/media/plex'),
     ]),
     deployment+: podTemplateSpec.withContainersMixin([promtailContainer]) +
-      podTemplateSpec.withVolumesMixin(additionalVolumes),
-    ingress+: kube.networking.v1.ingress.metadata.withAnnotationsMixin(utils.nginxIngressAllowAll),
+                 podTemplateSpec.withVolumesMixin(additionalVolumes),
   },
 };
 

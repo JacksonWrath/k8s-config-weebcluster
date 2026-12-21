@@ -1,6 +1,6 @@
 local k = import 'k.libsonnet';
 local weebcluster = import 'weebcluster.libsonnet';
-local utils = import 'utils.libsonnet';
+local eg = (import 'envoy-gateway.libsonnet').gateway.v1alpha1;
 local helm = import 'k3s-helm.libsonnet';
 local prometheusLib = import 'prometheus/main.libsonnet';
 
@@ -18,14 +18,24 @@ local appConfig = weebcluster.defaultAppConfig + {
   cephImage: 'quay.io/ceph/ceph:v19.2.3',
 };
 
-local dashboardIngressConfig = appConfig + {
+local dashboardRoutingConfig = {
   appName: 'dashboard',
   subdomain: 'ceph',
 };
 
-local rgwIngressConfig = appConfig + {
+local rgwRoutingConfig = {
   appName: 'rgw',
   subdomain: 'mako',
+};
+
+// Rook owns these Services. Include only the fields needed for route construction.
+local dashboardService = {
+  metadata: { name: 'rook-ceph-mgr-dashboard' },
+  spec: { ports: [{ name: 'http-dashboard', port: 7000 }] },
+};
+local rgwService = {
+  metadata: { name: 'rook-ceph-rgw-objectify-me-daddy' },
+  spec: { ports: [{ name: 'http', port: 80 }] },
 };
 
 local rookCephEnv = {
@@ -47,19 +57,18 @@ local rookCephEnv = {
       },
     },
 
-  // Ingresses
-  // The Ingress utility functions expect the service objects to be passed, just to get the names
-  // Since the operator creates those, minimal placeholder objects are passed
-  dashboardIngress: utils.newStandardIngress(
-    k.core.v1.service.metadata.withName('rook-ceph-mgr-dashboard'), 
-    k.core.v1.servicePort.withName('http-dashboard'), 
-    dashboardIngressConfig,
-  ),
+  dashboardRoutes: weebcluster.newGatewayRoutes(dashboardService, dashboardRoutingConfig, servicePortName='http-dashboard'),
+  rgwRoutes: weebcluster.newGatewayRoutes(rgwService, rgwRoutingConfig),
 
-  rgwIngress: utils.newStandardHttpIngress(
-    k.core.v1.service.metadata.withName('rook-ceph-rgw-objectify-me-daddy'),
-    rgwIngressConfig,
-  ),
+  // S3 signatures cover the object URI. Preserve escaped and repeated slashes here.
+  [if appConfig.tlsEnabled then 'rgwClientTrafficPolicy']:
+    eg.clientTrafficPolicy.new('rgw-path') +
+    eg.clientTrafficPolicy.spec.withTargetRefs([
+      { group: 'gateway.networking.k8s.io', kind: 'ListenerSet', name: rgwRoutingConfig.appName },
+    ]) +
+    eg.clientTrafficPolicy.spec.path.withDisableMergeSlashes(true) +
+    eg.clientTrafficPolicy.spec.path.withEscapedSlashesAction('KeepUnchanged') +
+    eg.clientTrafficPolicy.spec.clientIPDetection.withDirectSourceIP({}),
 
   monitoring: {
     rbac: {

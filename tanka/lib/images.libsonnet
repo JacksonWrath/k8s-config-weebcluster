@@ -36,10 +36,6 @@
       followTag: 'v2.12.0',
       image: 'registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.17.0',
     },
-    matrix_synapse: {
-      followTag: 'latest',
-      image: 'matrixdotorg/synapse:v1.115.0',
-    },
     node_exporter: {
       followTag: 'latest',
       image: 'prom/node-exporter:v1.10.2',
@@ -49,13 +45,9 @@
       image: 'pihole/pihole:2024.07.0',
       prepullImage: 'pihole/pihole:2025.11.0',
     },
-    photoview: {
-      followTag: '2',
-      image: 'photoview/photoview:2',
-    },
     plex: {
       followTag: 'latest',
-      image: 'plexinc/pms-docker:1.43.5.11079-b3b13e506',
+      image: 'plexinc/pms-docker:1.43.6.11212-fa660d0cd',
     },
     port_updater: {
       followTag: 'latest',

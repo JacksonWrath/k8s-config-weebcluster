@@ -1,5 +1,4 @@
 local kube = import 'k.libsonnet';
-local utils = import 'utils.libsonnet';
 local weebcluster = import 'weebcluster.libsonnet';
 
 // API object aliases
@@ -12,6 +11,8 @@ local namespace = 'filebrowser';
 
 local appConfig = {
   appName: 'filebrowser',
+  exposure: 'private',
+  useStagingCertIssuer: true,
   image: weebcluster.images.filebrowser.image,
   subdomain: 'asuna-fb',
   configVolSize: '1Gi',
@@ -33,8 +34,8 @@ local filebrowserEnvironment = {
 
     configVolume+: {
       configPVC+: pvc.metadata.withLabelsMixin({
-          'backup.restic.io/enabled': 'true',
-        }),
+        'backup.restic.io/enabled': 'true',
+      }),
     },
 
     container+::
@@ -51,13 +52,6 @@ local filebrowserEnvironment = {
       podTemplateSpec.securityContext.withRunAsUser(1000) +
       podTemplateSpec.securityContext.withRunAsGroup(1000) +
       podTemplateSpec.securityContext.withFsGroup(1000),
-
-    ingress+:
-      kube.networking.v1.ingress.metadata.withAnnotationsMixin({
-        'nginx.ingress.kubernetes.io/proxy-body-size': '25m',
-        'nginx.ingress.kubernetes.io/proxy-buffering': 'off',
-        'nginx.ingress.kubernetes.io/proxy-request-buffering': 'off',
-      }),
   },
 };
 

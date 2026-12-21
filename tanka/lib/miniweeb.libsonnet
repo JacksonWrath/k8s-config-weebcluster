@@ -8,7 +8,7 @@ clusterBase.makeCluster({
   apiServerUri: 'https://api.%s:6443' % [self.domain],
   ipv4: {
     api: '192.168.49.100',
-    ingress: '192.168.49.11',
+    gateway: '192.168.49.14',
     bind9: '192.168.49.12',
     pihole: '192.168.49.13',
   },
@@ -17,7 +17,6 @@ clusterBase.makeCluster({
   fs_ephemeral_storage_class: 'fs-ephemeral',
   defaultStorageClass: 'csi-hostpath-sc',
   snapshotClass: 'csi-hostpath-snapclass',
-  nginxIngressClass: 'nginx',
   clusterCidrs: {
     podCidr: '10.244.0.0/16',
     serviceCidr: '10.96.0.0/12',

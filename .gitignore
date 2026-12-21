@@ -1,2 +1,3 @@
 tanka/vendor
 .venv
+.DS_Store

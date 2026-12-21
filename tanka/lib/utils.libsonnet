@@ -1,5 +1,6 @@
 // This library is a set of agnostic utility functions that work without knowledge of the specific k8s environment.
 
+local gatewayRouting = import 'gateway-routing.libsonnet';
 local kube = import 'k.libsonnet';
 
 // Kubernetes API object variables
@@ -7,23 +8,18 @@ local pvc = kube.core.v1.persistentVolumeClaim;
 local volume = kube.core.v1.volume;
 local deployment = kube.apps.v1.deployment;
 local service = kube.core.v1.service;
-local ingress = kube.networking.v1.ingress;
-local ingressTLS = kube.networking.v1.ingressTLS;
-local ingressRule = kube.networking.v1.ingressRule;
-local httpIngressPath = kube.networking.v1.httpIngressPath;
 local persistentVolume = kube.core.v1.persistentVolume;
 local persistentVolumeClaim = kube.core.v1.persistentVolumeClaim;
 
 {
   local utils = self,
 
-  // Some generic constants
-  nginxIngressAllowAll: {'nginx.ingress.kubernetes.io/whitelist-source-range': '0.0.0.0/0'},
-  nginxIngressLargerBody: {'nginx.ingress.kubernetes.io/proxy-body-size': '10000m'},
   certIssuer: {
     letsencrypt: 'letsencrypt',
     letsencryptStaging: 'letsencrypt-staging',
   },
+  selectedClusterIssuer(appConfig)::
+    if appConfig.useStagingCertIssuer then utils.certIssuer.letsencryptStaging else utils.certIssuer.letsencrypt,
 
   /***********************
     App Config Object
@@ -37,12 +33,14 @@ local persistentVolumeClaim = kube.core.v1.persistentVolumeClaim;
     configVolSize: error 'must define configVolSize',
     configVolStorageClass: error 'must define configVolStorageClass',
     httpPortNumber: error 'must define httpPortNumber',
-    
-    // Ingress-related configs
-    ingressName: self.appName,
+
+    // Routing on the shared Envoy Gateway
+    gateway: error 'must define gateway',
+    exposure: 'private',
+    privateClientCidrs: error 'must define privateClientCidrs for private applications',
+    routeName: self.appName,
     subdomain: error 'must define subdomain',
     primaryDomains: error 'must define primaryDomains',
-    ingressClass: error 'must define ingressClass',
     pathPrefix: '/',
     tlsEnabled: true,
     useStagingCertIssuer: false,
@@ -108,8 +106,18 @@ local persistentVolumeClaim = kube.core.v1.persistentVolumeClaim;
       kube.apps.v1.deployment.spec.template.spec.withVolumes([self.configVolume.volume]),
 
     service: utils.newHttpService(appName, self.deployment.spec.template.metadata.labels),
+  } + utils.newGatewayRoutes(appConfig),
 
-    ingress: utils.newStandardHttpIngress(self.service, appConfig),
+  // The backend Service is supplied by the containing application object.
+  newGatewayRoutes(appConfig, servicePortName='http'):: {
+    httpRoute: gatewayRouting.httpRoute(self.service, appConfig, servicePortName),
+    accessPolicy: gatewayRouting.accessPolicy(appConfig),
+    [if appConfig.tlsEnabled then 'listenerSet']:
+      gatewayRouting.listenerSet(appConfig, utils.selectedClusterIssuer(appConfig)),
+    [if appConfig.tlsEnabled then 'httpRedirect']:
+      gatewayRouting.httpRedirect(appConfig),
+    [if appConfig.tlsEnabled then 'httpRedirectAccessPolicy']:
+      gatewayRouting.httpRedirectAccessPolicy(appConfig),
   },
 
   // Generate a standard single-replica deployment
@@ -154,45 +162,6 @@ local persistentVolumeClaim = kube.core.v1.persistentVolumeClaim;
     service.spec.withType('LoadBalancer') +
     service.spec.withExternalTrafficPolicy('Local') +
     service.metadata.withAnnotations({'metallb.universe.tf/loadBalancerIPs': loadBalancerIP}),
-
-  /***********************
-    Ingress functions
-   ***********************/
-  
-  // Create a typical Ingress
-  local defaultIngressAnnotations = {
-    // No default annotations currently
-  },
-  newStandardIngress(service, servicePort, appConfig):: 
-    local SANs = [appConfig.subdomain + '.' + domain for domain in appConfig.primaryDomains];
-    local backendService = 
-      httpIngressPath.backend.service.withName(service.metadata.name) +
-      httpIngressPath.backend.service.port.withName(servicePort.name);
-    local path = httpIngressPath.withPath(appConfig.pathPrefix) + httpIngressPath.withPathType('Prefix') + backendService;
-    local rules = [ingressRule.withHost(fqdn) + ingressRule.http.withPaths([path]) for fqdn in SANs];
-
-    ingress.new(appConfig.ingressName) +
-    ingress.metadata.withAnnotations(defaultIngressAnnotations) +
-    ingress.spec.withIngressClassName(appConfig.ingressClass) + 
-    ingress.spec.withRules(rules) +
-    (
-      if appConfig.tlsEnabled then 
-        local tlsSecretName = appConfig.ingressName + '-tls';
-        local tls = ingressTLS.withHosts(SANs) + ingressTLS.withSecretName(tlsSecretName);
-        ingress.metadata.withAnnotationsMixin(
-          { 'cert-manager.io/cluster-issuer': if appConfig.useStagingCertIssuer then utils.certIssuer.letsencryptStaging else utils.certIssuer.letsencrypt }
-        ) +
-        ingress.spec.withTls(tls)
-      else
-        {}
-    ) + {
-      SANs:: SANs, // Added so the computed SANs can be accessed by caller, if needed.
-    },
-
-  // Create a typical Ingress pointed at the 'http' port of a given service
-  newStandardHttpIngress(service, appConfig)::
-    local servicePort = kube.core.v1.servicePort.withName('http');
-    self.newStandardIngress(service, servicePort, appConfig),
 
   /***********************
     Container functions

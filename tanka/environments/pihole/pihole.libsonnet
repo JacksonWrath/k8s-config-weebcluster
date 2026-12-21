@@ -9,7 +9,6 @@ local containerPort = kube.core.v1.containerPort;
 local pvc = kube.core.v1.persistentVolumeClaim;
 local service = kube.core.v1.service;
 local servicePort = kube.core.v1.servicePort;
-local ingress = kube.networking.v1.ingress;
 local daemonSet = kube.apps.v1.daemonSet;
 local podTemplateSpec = kube.apps.v1.deployment.spec.template.spec;
 
@@ -17,7 +16,7 @@ local appName = 'pihole';
 
 local piholeAppConfig = {
   appName: appName,
-  ingressName: 'pihole-console',
+  routeName: 'pihole-console',
   subdomain: 'saika',
   configVolSize: '10Gi',
   httpPortNumber: 80,
@@ -66,8 +65,22 @@ local labels = {
     piholeConsoleService: utils.newHttpService(appName + '-console', selectorLabels),  
     piholeDnsService: utils.newDnsService(appName + '-dns', selectorLabels, cluster.ipv4.pihole),
 
-    piholeConsoleIngress: utils.newStandardHttpIngress(self.piholeConsoleService, appConfig) +
-      ingress.metadata.withAnnotationsMixin({'nginx.ingress.kubernetes.io/app-root': '/admin'}),
+    piholeConsoleRoutes: cluster.newGatewayRoutes(self.piholeConsoleService, piholeAppConfig) + {
+      httpRoute+: {
+        spec+: {
+          rules+: [{
+            matches: [{ path: { type: 'Exact', value: '/' } }],
+            filters: [{
+              type: 'RequestRedirect',
+              requestRedirect: {
+                path: { type: 'ReplaceFullPath', replaceFullPath: '/admin' },
+                statusCode: 302,
+              },
+            }],
+          }],
+        },
+      },
+    },
 
     ##
     # This DaemonSet exists to "pre-pull" the Pi-hole image on all nodes. I do this because my nodes are actually relying

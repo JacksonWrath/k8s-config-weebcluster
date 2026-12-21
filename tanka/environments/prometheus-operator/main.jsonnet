@@ -9,7 +9,7 @@ local namespace = 'prometheus-operator';
 
 local poGithubUrl = 'https://github.com/prometheus-operator/prometheus-operator.git';
 local poLibVersion = std.filter(
-  function(dep) dep.source.git.remote == poGithubUrl, 
+  function(dep) std.objectHas(dep.source, 'git') && dep.source.git.remote == poGithubUrl,
   (import '../jsonnetfile.json').dependencies
 )[0].version;
 

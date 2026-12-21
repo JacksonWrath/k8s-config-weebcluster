@@ -1,3 +1,4 @@
+local routing = import 'gateway-routing.libsonnet';
 local weebcluster = import 'weebcluster.libsonnet';
 local utils = import 'utils.libsonnet';
 local prometheus = import 'prometheus/main.libsonnet';
@@ -14,6 +15,7 @@ local labels = {
 };
 
 local graphiteExporterEnv = {
+  local exporter = self,
   namespace: k.core.v1.namespace.new(namespace),
 
   local configFileName = 'graphite-mapping.conf',
@@ -51,6 +53,12 @@ local graphiteExporterEnv = {
     self.tcpServicePort,
     self.udpServicePort,
   ]),
+  // TCPRoute selects a numeric Service port, which ingest shares with UDP.
+  tcpIngestService: service.new('ingest-tcp', labels, [self.tcpServicePort]),
+  ingestRoutes: routing.tcpRoutes(weebcluster.gateway, 'graphite', self.tcpServicePort.port, {
+    name: exporter.tcpIngestService.metadata.name,
+    port: exporter.tcpServicePort.port,
+  }),
 
   local serviceMonitor = prometheus.monitoring.v1.serviceMonitor,
   serviceMonitorEndpoint:: serviceMonitor.spec.endpoints.withPort('metrics')

@@ -15,9 +15,10 @@ spec:
     # Enable the HTTP-01 challenge provider
     solvers:
     - http01:
-        ingress:
-          class: nginx
-          ingressTemplate:
-            metadata:
-              annotations:
-                nginx.ingress.kubernetes.io/whitelist-source-range: 0.0.0.0/0
+        gatewayHTTPRoute:
+          parentRefs:
+          - group: gateway.networking.k8s.io
+            kind: Gateway
+            name: primary
+            namespace: envoy-gateway
+            sectionName: http

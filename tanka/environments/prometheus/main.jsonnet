@@ -1,6 +1,4 @@
 local weebcluster = import 'weebcluster.libsonnet';
-local utils = import 'utils.libsonnet';
-local homelab = import 'homelab.libsonnet';
 local k = import 'k.libsonnet';
 
 // prometheus resources
@@ -16,7 +14,7 @@ local namespace = 'prometheus';
 
 local clusterName = 'prometheus-1';
 
-local appConfig = weebcluster.defaultAppConfig + {
+local appConfig = {
   appName: clusterName,
   subdomain: 'prometheus',
 };
@@ -80,7 +78,7 @@ local prometheusEnv = {
   local servicePort = k.core.v1.servicePort.newNamed('web', 9090, 'web'),
   service: k.core.v1.service.new(clusterName, {prometheus: clusterName}, servicePort),
 
-  ingress: utils.newStandardIngress(self.service, servicePort, appConfig),
+  routes: weebcluster.newGatewayRoutes(self.service, appConfig, servicePort.name),
 };
 
 weebcluster.newTankaEnv(envName, namespace, prometheusEnv)

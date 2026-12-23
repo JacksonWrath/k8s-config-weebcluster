@@ -73,6 +73,10 @@
       followTag: '6-alpine',
       image: 'redis:6.2.16-alpine',
     },
+    resticK8sBackup: {
+      followTag: 'design-simplification',
+      image: 'ghcr.io/jacksonwrath/restic-k8s-backup@sha256:7b854ad3e79af32dd92b3b3870e132cdd020c34c8ed79aaa1ca7aa6934973aec',
+    },
     sonarr: {
       followTag: 'release',
       image: 'ghcr.io/hotio/sonarr:release-4.0.20.3014',

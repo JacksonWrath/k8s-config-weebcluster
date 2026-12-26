@@ -74,8 +74,12 @@
       image: 'redis:6.2.16-alpine',
     },
     resticK8sBackup: {
-      followTag: 'design-simplification',
-      image: 'ghcr.io/jacksonwrath/restic-k8s-backup@sha256:7b854ad3e79af32dd92b3b3870e132cdd020c34c8ed79aaa1ca7aa6934973aec',
+      followTag: 'master',
+      image: 'ghcr.io/jacksonwrath/restic-k8s-backup@sha256:3b7b5dd38ec354d28dc3215c3403bb74316feb52f4a36452e95be04ca3701705',
+    },
+    resticK8sBackupMetricsExporter: {
+      followTag: 'master',
+      image: 'ghcr.io/jacksonwrath/restic-k8s-backup-metrics-exporter@sha256:3612873d9345ef273f5b5f0e063d2569d8fdd3bf6d38d69a6060a4a01594355c',
     },
     sonarr: {
       followTag: 'release',

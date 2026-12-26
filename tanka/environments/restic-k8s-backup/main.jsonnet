@@ -17,10 +17,17 @@ local backupConfig = {
   snapshotClass: if std.objectHas(weebcluster, 'snapshotClass') then weebcluster.snapshotClass else 'csi-hostpath-snapclass',
   clusterName: weebcluster.name,
   image: weebcluster.images.resticK8sBackup.image,
+  timeZone: std.get(weebcluster, 'timezone', ''),
   // Snapshot times lag the nightly wake, so a full 24h interval can skip the next night.
   backupInterval: '22h',
+  verificationInterval: '720h',  // 30 days
   workerActiveDeadline: '6h',
   maxWorkers: 4,
+  metrics: {
+    enabled: true,
+    image: weebcluster.images.resticK8sBackupMetricsExporter.image,
+    serviceMonitor: { enabled: true },
+  },
 };
 
 local backupEnvironment = {

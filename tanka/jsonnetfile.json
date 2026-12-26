@@ -185,7 +185,7 @@
           "subdir": "jsonnet"
         }
       },
-      "version": "design-simplification"
+      "version": "master"
     },
     {
       "source": {

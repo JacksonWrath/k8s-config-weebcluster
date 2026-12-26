@@ -16,6 +16,7 @@ clusterBase.makeCluster({
   },
 
   // Cluster constants
+  timezone: 'America/Los_Angeles',
   nvme_storage_class: 'nvme-rook-ceph',
   fs_ephemeral_storage_class: 'fs-ephemeral',
   defaultStorageClass: self.nvme_storage_class,
